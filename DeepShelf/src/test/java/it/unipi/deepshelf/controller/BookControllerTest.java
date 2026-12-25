@@ -36,9 +36,10 @@ class BookControllerTest {
         when(service.search(any())).thenReturn(new BookSearchResult(List.of(new BookPreviewDTO(
                 "1", "Hunger Dogs", null, "Jack Kirby", 1985, 0, 0)), true));
 
-        mockMvc.perform(get("/books?title=hunger&type=COMICS&yearFrom=1980&sort=RATING&offset=20"))
+        mockMvc.perform(get("/api/v1/books?title=hunger&type=COMICS&yearFrom=1980&sort=RATING&offset=20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.books[0].title").value("Hunger Dogs"))
+                .andExpect(jsonPath("$.books[0].coverImage").doesNotExist())
                 .andExpect(jsonPath("$.hasMore").value(true));
 
         verify(service).search(new BookSearchRequest("hunger", null, null, BookType.COMICS, 1980, null,
@@ -49,9 +50,9 @@ class BookControllerTest {
     void answers400ToAnInvalidSearch() throws Exception {
         when(service.search(any())).thenThrow(new InvalidSearchException("Compila almeno un campo oltre al tipo"));
 
-        mockMvc.perform(get("/books"))
+        mockMvc.perform(get("/api/v1/books"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Compila almeno un campo oltre al tipo"));
-        mockMvc.perform(get("/books?type=MAGAZINE")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/books?type=MAGAZINE")).andExpect(status().isBadRequest());
     }
 }

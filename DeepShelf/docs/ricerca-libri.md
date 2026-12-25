@@ -18,7 +18,7 @@ Le voci lette e i documenti aperti non dipendono dalla velocità del computer. I
 
 ## 1. Che cosa è stato fatto
 
-`GET /books` cerca i libri per titolo, autore, genere, tipo, intervallo di anni, `penciler` e `coverArtist`.
+`GET /api/v1/books` cerca i libri per titolo, autore, genere, tipo, intervallo di anni, `penciler` e `coverArtist`.
 
 - La query contiene solo i campi compilati, combinati in AND, e legge solo la collezione `books`.
 - Serve almeno un campo oltre al tipo, altrimenti la risposta è un errore 400.
