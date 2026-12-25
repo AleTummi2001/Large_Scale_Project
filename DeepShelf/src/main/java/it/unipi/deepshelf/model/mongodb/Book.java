@@ -3,6 +3,7 @@ package it.unipi.deepshelf.model.mongodb;
 import java.util.ArrayList;
 import java.util.List;
 
+import it.unipi.deepshelf.util.SearchWords;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,10 +26,18 @@ public class Book {
     @Setter(AccessLevel.NONE)
     private String bookId;
 
-    @Indexed
     private String title;
+
+    @Indexed
+    @Setter(AccessLevel.NONE)
+    private List<String> titleWords;
+
     private String coverImage;
     private BookAuthor author;
+
+    @Indexed
+    @Setter(AccessLevel.NONE)
+    private List<String> authorWords;
 
     @Indexed
     private List<String> genres = new ArrayList<>();
@@ -64,4 +73,14 @@ public class Book {
     private List<String> editor;
     private List<String> colourist;
     private List<String> series;
+
+    public void setTitle(String title) {
+        this.title = title;
+        this.titleWords = SearchWords.of(title);
+    }
+
+    public void setAuthor(BookAuthor author) {
+        this.author = author;
+        this.authorWords = author == null ? List.of() : SearchWords.of(author.getFullName());
+    }
 }
