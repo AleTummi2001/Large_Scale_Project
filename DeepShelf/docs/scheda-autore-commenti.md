@@ -159,5 +159,4 @@ Limite noto: se arriva un commento nuovo mentre l'utente scorre, lo «show more�
 
 ## Che cosa manca rispetto al documento di progetto
 
-- **Cronologia dei libri visti (Q20, sezione 5.4, Redis).** Serve l'utente collegato.
-- **Aggiornamento delle copie vecchie all'apertura del libro (Q20, sezione 6.1).** Servono shelf, voti, cronologia e nodo Neo4j.
+- **Aggiornamento delle copie vecchie all'apertura del libro (Q20, sezione 6.1).** Servono shelf, voti e nodo Neo4j. La cronologia è fatta: vedi `cronologia-redis.md`.

@@ -22,6 +22,7 @@ import org.springframework.boot.data.mongodb.test.autoconfigure.DataMongoTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** Richiede MongoDB su localhost:27017. Usa il database deepshelf_test, non quello dell'applicazione. */
 @DataMongoTest(properties = "spring.mongodb.uri=mongodb://localhost:27017/deepshelf_test")
@@ -34,6 +35,9 @@ class CatalogReadServicesTest {
 
     @Autowired
     private BookDetailsService bookDetailsService;
+
+    @MockitoBean
+    private HistBookService histBookService;
 
     @Autowired
     private CommentService commentService;
