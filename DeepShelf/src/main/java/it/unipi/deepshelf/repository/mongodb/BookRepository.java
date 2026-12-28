@@ -27,6 +27,11 @@ public class BookRepository {
         return Optional.ofNullable(mongoTemplate.findOne(query, Book.class));
     }
 
+    /** Dopo l'inserimento il libro contiene l'id assegnato. */
+    public Book insert(Book book) {
+        return mongoTemplate.insert(book);
+    }
+
     /** I commenti nuovi si aggiungono in fondo all'array: girandolo, i più recenti vengono per primi. */
     public Optional<List<Comment>> findComments(String bookId, int offset, int limit) {
         Aggregation aggregation = Aggregation.newAggregation(Book.class,

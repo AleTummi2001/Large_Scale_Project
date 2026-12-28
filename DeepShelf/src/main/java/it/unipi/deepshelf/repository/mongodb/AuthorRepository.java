@@ -18,4 +18,9 @@ public class AuthorRepository {
     public Optional<Author> findById(String authorId) {
         return Optional.ofNullable(mongoTemplate.findById(authorId, Author.class));
     }
+
+    /** Dopo l'inserimento l'autore contiene l'id assegnato. */
+    public Author insert(Author author) {
+        return mongoTemplate.insert(author);
+    }
 }
