@@ -29,6 +29,7 @@ public class UserPageController {
 
     @Operation(summary = "Pagina di un utente",
             description = "Nome, numero di libri nella shelf e di amici, ultimi libri votati (20) e ultimi condivisi.")
+    @ApiResponse(responseCode = "200", description = "La pagina dell'utente")
     @ApiResponse(responseCode = "404", description = "Utente non trovato",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
@@ -39,6 +40,7 @@ public class UserPageController {
 
     @Operation(summary = "Altri libri votati (show more)",
             description = "20 voti per volta, dal più recente.")
+    @ApiResponse(responseCode = "200", description = "Una pagina di voti e se ce ne sono altri")
     @ApiResponse(responseCode = "400", description = "Offset negativo",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))

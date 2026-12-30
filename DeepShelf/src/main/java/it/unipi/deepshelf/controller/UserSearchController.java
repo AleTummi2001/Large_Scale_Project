@@ -29,6 +29,7 @@ public class UserSearchController {
 
     @Operation(summary = "Cerca utenti",
             description = "Con @ all'inizio cerca per username (inizio), altrimenti per nome e cognome. Massimo 20 risultati.")
+    @ApiResponse(responseCode = "200", description = "Gli utenti trovati (al massimo 20)")
     @ApiResponse(responseCode = "400", description = "Testo di ricerca vuoto o non valido",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
