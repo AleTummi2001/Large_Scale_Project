@@ -70,6 +70,17 @@ class UserQueriesTest {
     }
 
     @Test
+    void readsAUserInsertedByHandWithoutTheArrays() {
+        mongoTemplate.getCollection("users").insertOne(new Document("username", "amano")
+                .append("fullName", "Utente A Mano"));
+
+        UserPageView page = pageRepository.findPage("amano", 21, 20).orElseThrow();
+
+        assertThat(page.shelfCount()).isZero();
+        assertThat(page.friendsCount()).isZero();
+    }
+
+    @Test
     void readsTheRatingsAPageAtATime() {
         User anna = user("anna", "Anna Verdi");
         for (int i = 1; i <= 5; i++) {

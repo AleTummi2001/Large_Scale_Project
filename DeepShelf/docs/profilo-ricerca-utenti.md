@@ -14,7 +14,7 @@ Utente inesistente: 404. Offset negativo, testo di ricerca vuoto o non valido: 4
 
 ## Pagina di un utente
 
-- `shelfCount` e `friendsCount` sono la lunghezza degli array `shelf` e `friends`, calcolata da MongoDB con una pipeline di aggregazione: shelf e voti non vengono scaricati interi. `friendsCount` può essere indietro rispetto a Neo4j, perché `friends` è una copia.
+- `shelfCount` e `friendsCount` sono la lunghezza degli array `shelf` e `friends`, calcolata da MongoDB con una pipeline di aggregazione: shelf e voti non vengono scaricati interi. `friendsCount` può essere indietro rispetto a Neo4j, perché `friends` è una copia. Se un utente è stato inserito a mano (per esempio in Compass) senza questi array, i conteggi valgono 0 invece di dare errore (`ifNull`, suggerimento di Alessandro).
 - `lastRated`: gli ultimi 20 voti, dal più recente (i voti si aggiungono in fondo all'array e l'array si gira). `hasMoreRated` dice se ce ne sono altri.
 - `lastShared`: gli ultimi libri condivisi, **copia in MongoDB** (decisione del team) nel campo `lastShared` dell'utente. Il campo c'è, ma per ora resta vuoto: lo riempirà Nicola con `sync_log`.
 - Non ci sono email, data di nascita né password: la pagina è visibile ad altri utenti.
@@ -38,4 +38,4 @@ Utente inesistente: 404. Offset negativo, testo di ricerca vuoto o non valido: 4
 ## Che cosa manca
 
 - Gli ultimi condivisi reali (Nicola, tramite `sync_log`) e il loro «show more», che è una query a parte su Neo4j.
-- Modifica dei dati personali, metodi sui voti per Alessandro (round 2 del passo).
+- Modifica dei dati personali: vedi `modifica-dati-utente.md`. Metodi sui voti per Alessandro: vedi `voti-utente.md`.

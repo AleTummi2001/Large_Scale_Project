@@ -58,6 +58,6 @@ nell'indirizzo. In quel caso gli endpoint che oggi ricevono lo username andrebbe
 
 ## Prove fatte
 
-- `./mvnw test`: 74 test, 0 errori (tutti i test del progetto, quelli di Alessandro e i nostri; servono MongoDB, Redis e Neo4j accesi e `NEO4J_PASSWORD`).
+- `./mvnw test`: 74 test al Passo 1, 97 dopo profilo e ricerca utenti (Passo 2), 0 errori (tutti i test del progetto, quelli di Alessandro e i nostri; servono MongoDB, Redis e Neo4j accesi e `NEO4J_PASSWORD`).
 - Prova a mano da Swagger (30/12): registrazione 201; stessa registrazione di nuovo 409; login giusto 200; password sbagliata 401.
 - Controllo nei database: in MongoDB il documento `users` ha `passwordHash` che comincia con `pbkdf2_sha256$120000$`, `fullNameWords` e liste vuote; in Neo4j c'è un nodo `User` con username e fullName.

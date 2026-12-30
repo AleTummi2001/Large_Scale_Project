@@ -9,6 +9,7 @@ import it.unipi.deepshelf.model.mongodb.UserRating;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.ArrayOperators;
+import org.springframework.data.mongodb.core.aggregation.ConditionalOperators;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Repository;
 
@@ -30,8 +31,8 @@ public class UserPageRepository {
         Aggregation aggregation = Aggregation.newAggregation(User.class,
                 Aggregation.match(Criteria.where("username").is(username)),
                 Aggregation.project("username", "fullName")
-                        .and(ArrayOperators.Size.lengthOfArray("shelf")).as("shelfCount")
-                        .and(ArrayOperators.Size.lengthOfArray("friends")).as("friendsCount")
+                        .and(ArrayOperators.Size.lengthOfArray(ConditionalOperators.ifNull("shelf").then(List.of()))).as("shelfCount")
+                        .and(ArrayOperators.Size.lengthOfArray(ConditionalOperators.ifNull("friends").then(List.of()))).as("friendsCount")
                         .and(ArrayOperators.Slice
                                 .sliceArrayOf(ArrayOperators.ReverseArray.reverseArrayOf("ratings"))
                                 .itemCount(ratingsLimit)).as("lastRated")
