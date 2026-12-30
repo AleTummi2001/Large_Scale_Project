@@ -58,6 +58,12 @@ public class User {
     private List<ShelfBook> shelf = new ArrayList<>();
     private List<UserRating> ratings = new ArrayList<>();
 
+    /**
+     * Copia degli ultimi libri condivisi, dal più recente (profilo, Q3). La mantiene Nicola con sync_log:
+     * qui è solo il campo. Gli utenti creati prima di questo campo non lo hanno.
+     */
+    private List<SharedBook> lastShared = new ArrayList<>();
+
     /** Commenti rimossi dall'admin; non conta le semplici segnalazioni. */
     private int removedComments;
 

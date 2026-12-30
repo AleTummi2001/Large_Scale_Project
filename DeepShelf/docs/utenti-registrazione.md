@@ -39,6 +39,17 @@ Il documento lo condividono tre persone: `friends` (Ginevra), `shelf` e le analy
 - **Vincolo su Neo4j:** all'avvio si crea il vincolo di unicità su `User.username`. Se Neo4j è spento l'applicazione parte lo stesso e lo segnala.
 - **Errori:** 409 e 401 sono in `UserExceptionHandler`, a parte, per non toccare `ApiExceptionHandler` di Alessandro.
 
+## Login e token
+
+Oggi il login è di sola verifica: controlla username e password e risponde con il profilo (o 401), ma non crea sessione né token.
+Gli altri indirizzi ricevono lo username come parametro, come la cronologia di Alessandro (`GET /users/anna/histbook`).
+Quindi **il server si fida dello username che gli arriva**: chiunque può scrivere un altro username e vedere i dati di quell'utente.
+Il ruolo admin non viene ancora controllato.
+
+Con un token sarebbe diverso: dopo il login il server consegna un codice che identifica l'utente; il client lo manda a ogni richiesta
+in un'intestazione (di solito `Authorization: Bearer ...`) e il server legge da lì chi è, senza più bisogno dello username
+nell'indirizzo. In quel caso gli endpoint che oggi ricevono lo username andrebbero rivisti. Non è stato deciso: se ne riparla.
+
 ## Che cosa manca
 
 - Partenza dal log (6.3): qui si scrive direttamente, perché `sync_log` non è ancora scritto.

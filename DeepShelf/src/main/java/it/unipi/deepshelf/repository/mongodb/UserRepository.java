@@ -1,5 +1,6 @@
 package it.unipi.deepshelf.repository.mongodb;
 
+import java.util.List;
 import java.util.Optional;
 
 import it.unipi.deepshelf.model.mongodb.User;
@@ -19,6 +20,13 @@ public class UserRepository {
 
     public Optional<User> findByUsername(String username) {
         return Optional.ofNullable(mongoTemplate.findOne(byUsername(username), User.class));
+    }
+
+    /** Solo la lista degli amici (copia di lettura). Vuoto se l'utente non esiste. */
+    public Optional<List<String>> findFriends(String username) {
+        Query query = byUsername(username);
+        query.fields().include("friends");
+        return Optional.ofNullable(mongoTemplate.findOne(query, User.class)).map(User::getFriends);
     }
 
     public boolean existsByUsername(String username) {
