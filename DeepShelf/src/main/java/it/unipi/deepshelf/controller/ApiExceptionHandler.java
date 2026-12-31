@@ -8,6 +8,7 @@ import it.unipi.deepshelf.service.InvalidDataException;
 import it.unipi.deepshelf.service.InvalidOffsetException;
 import it.unipi.deepshelf.service.InvalidUsernameException;
 import it.unipi.deepshelf.service.NotFoundException;
+import it.unipi.deepshelf.service.ConflictException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -58,5 +59,10 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HistBookUnavailableException.class)
     public ProblemDetail handleHistBookUnavailable(HistBookUnavailableException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail handleConflict(ConflictException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 }
