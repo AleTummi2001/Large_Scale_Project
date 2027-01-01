@@ -25,7 +25,8 @@ class HistBookServiceTest {
     private final BookRepository bookRepository = mock(BookRepository.class);
     private final HistBookRepository histBookRepository = mock(HistBookRepository.class);
     private final HistBookService histBookService = new HistBookService(histBookRepository);
-    private final BookDetailsService bookDetailsService = new BookDetailsService(bookRepository, histBookService);
+    private final BookDetailsService bookDetailsService = new BookDetailsService(bookRepository, histBookService,
+            mock(UserRatingService.class));
 
     @Test
     void openingABookSavesTheVisitWithALowercaseUsername() {

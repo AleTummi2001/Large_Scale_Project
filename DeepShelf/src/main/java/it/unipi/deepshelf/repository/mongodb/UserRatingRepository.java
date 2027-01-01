@@ -48,6 +48,23 @@ public class UserRatingRepository {
         return Optional.ofNullable(before).flatMap(user -> ratingOf(user, bookId));
     }
 
+    /**
+     * Allinea titolo e copertina copiati nel voto a quelli del libro. Scrive solo se il voto c'è e la copia è diversa.
+     * Se il libro non ha copertina, il campo si toglie anche dalla copia.
+     */
+    public boolean refreshBookCopy(String username, ObjectId bookId, String title, String coverImage) {
+        Query query = Query.query(Criteria.where("username").is(username)
+                .and("ratings").elemMatch(Criteria.where("bookId").is(bookId).orOperator(
+                        Criteria.where("title").ne(title), Criteria.where("coverImage").ne(coverImage))));
+        Update update = new Update().set("ratings.$.title", title);
+        if (coverImage == null) {
+            update.unset("ratings.$.coverImage");
+        } else {
+            update.set("ratings.$.coverImage", coverImage);
+        }
+        return mongoTemplate.updateFirst(query, update, User.class).getModifiedCount() == 1;
+    }
+
     /** L'utente con quello username, che ha un voto per quel libro. Si legge solo l'array dei voti. */
     private static Query ratedQuery(String username, ObjectId bookId) {
         Query query = Query.query(Criteria.where("username").is(username)

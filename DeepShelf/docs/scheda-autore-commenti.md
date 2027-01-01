@@ -171,4 +171,4 @@ Limite noto: se arriva un commento nuovo mentre l'utente scorre, lo «show more�
 
 ## Che cosa manca rispetto al documento di progetto
 
-- **Aggiornamento delle copie vecchie all'apertura del libro (Q20, sezione 6.1).** Servono shelf, voti e nodo Neo4j. La cronologia è fatta: vedi `cronologia-redis.md`.
+- **Aggiornamento delle copie vecchie all'apertura del libro (Q20, sezione 6.1).** Mancano shelf e nodo Neo4j. Cronologia e voti sono fatti: vedi `cronologia-redis.md` e `voti-libri.md`.

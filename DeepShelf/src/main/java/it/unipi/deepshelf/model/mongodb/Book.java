@@ -16,6 +16,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "books")
 @CompoundIndex(name = "author.fullName", def = "{'author.fullName': 1}")
+// Lo stesso ordine della ricerca per voto: vedi docs/indice-rating.md
+@CompoundIndex(name = "rating_title_id", def = "{'rating': -1, 'title': 1, '_id': 1}")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -47,7 +49,6 @@ public class Book {
 
     private int numRating;
 
-    @Indexed(direction = IndexDirection.DESCENDING)
     private double rating;
 
     private List<Comment> comments = new ArrayList<>();

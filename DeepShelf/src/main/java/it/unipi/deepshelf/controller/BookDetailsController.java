@@ -28,7 +28,8 @@ public class BookDetailsController {
 
     @Operation(summary = "Scheda del libro",
             description = "Tutte le informazioni del libro. I commenti si leggono a parte. "
-                    + "Con lo username, il libro va in cima alla cronologia dell'utente.")
+                    + "Con lo username, il libro va in cima alla cronologia dell'utente "
+                    + "e si aggiornano titolo e copertina copiati nel suo voto.")
     @ApiResponse(responseCode = "200", description = "Scheda del libro")
     @ApiResponse(responseCode = "400", description = "Username non valido",
             content = @Content(mediaType = "application/problem+json",

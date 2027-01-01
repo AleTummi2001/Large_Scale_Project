@@ -34,7 +34,7 @@ class CatalogModelsTest {
     @Test
     void createsTheIndexesOfTheDesign() {
         assertThat(indexNames(Book.class)).containsExactlyInAnyOrder("_id_", "titleWords", "author.fullName", "authorWords",
-                "genres", "publishYear", "rating", "shelfInstance", "penciler", "coverArtist");
+                "genres", "publishYear", "rating_title_id", "shelfInstance", "penciler", "coverArtist");
         assertThat(indexNames(Author.class)).containsExactlyInAnyOrder("_id_", "shelfInstance");
         assertThat(indexNames(Genre.class)).containsExactlyInAnyOrder("_id_", "shelfInstance");
 

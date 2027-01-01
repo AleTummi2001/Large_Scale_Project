@@ -101,7 +101,7 @@ Dimensioni sul disco nel database di Alessandro [PC], misurate prima di togliere
 | `genres` | 2,33 | 446.292 | ricerca per genere e tipo |
 | `_id_` | 0,96 | 98.800 | obbligatorio |
 | `author.fullName` | 0,92 | 98.800 | oggi non usato dalla ricerca; servirà alla modifica di un autore |
-| `rating` | 0,57 | 98.800 | **oggi non usato dalla ricerca** |
+| `rating` | 0,57 | 98.800 | sostituito il 1 gennaio con `rating_title_id`, vedi `indice-rating.md` |
 | `shelfInstance` | 0,57 | 98.800 | libri più aggiunti alle shelf, ancora da scrivere |
 | `coverArtist` (parziale) | 0,56 | 62.635 | ricerca per autore di copertina |
 | `publishYear` | 0,54 | 98.800 | ricerca per anno |
@@ -155,7 +155,7 @@ Quando si inserisce un libro vanno aggiornati tutti i suoi indici. Le prove inse
 - Rispetto a prima il caricamento completo è più lento del 50%, cioè 1,3 secondi in più. È un'operazione che si fa una volta.
 - Togliere `title` ha recuperato circa 0,3 secondi.
 - Il tempo per un singolo libro varia un po' da una prova all'altra, quindi le differenze piccole, come quella dovuta a `title`, sono indicative.
-- Le scritture più frequenti non toccano gli indici nuovi: un voto aggiorna solo l'indice `rating`, un'aggiunta alla shelf solo `shelfInstance`, un commento nessuno. MongoDB aggiorna un indice solo se cambia il campo indicizzato.
+- Le scritture più frequenti non toccano gli indici nuovi: un voto aggiorna solo l'indice `rating_title_id`, un'aggiunta alla shelf solo `shelfInstance`, un commento nessuno. MongoDB aggiorna un indice solo se cambia il campo indicizzato.
 
 ### Quanto rendono
 
@@ -179,7 +179,7 @@ L'indice rende di più quando il filtro seleziona pochi libri. Con «Fantasy» o
 
 **L'indice su `title` è stato tolto.** Pesava 1,97 MB (il 12% del totale) e la ricerca non lo usava più: filtra su `titleWords`, e ordina in memoria perché l'ordine comprende anche `_id`. Verifica [Prova]: 8 ricerche, ciascuna ordinata per titolo e per voto, danno gli stessi libri e leggono le stesse voci con e senza l'indice. Il campo `title` resta nel libro. Se in futuro una query cercherà il titolo esatto, per esempio per trovare i titoli doppi quando l'admin aggiunge un libro, dovrà passare da `titleWords` oppure servirà di nuovo l'indice.
 
-**`rating` va rivalutato insieme ai voti.** Il PDF lo prevede per l'ordinamento, ma l'ordine per voto della ricerca comprende anche titolo e `_id`, quindi non lo usa. A differenza degli altri si aggiorna quando un voto cambia la media.
+**L'indice su `rating` è stato sostituito** il 1 gennaio con il composto `rating, title, _id`, che la ricerca per voto usa. Misure in `indice-rating.md`. Le dimensioni della sezione 4 sono di prima della sostituzione.
 
 **Gli altri restano.**
 
@@ -207,4 +207,4 @@ Il documento di progetto non è stato modificato. Queste sono le differenze tra 
 - **`penciler` e `coverArtist` (sezione 3):** sono liste, non valori singoli.
 - **M6:** titolo e autore si cercano per parole (tutte, anche solo l'inizio), `penciler` e `coverArtist` con il nome esatto.
 - **Indice su `title`:** è previsto tra gli indici singoli sui campi di ricerca, ma è stato tolto perché la ricerca usa `titleWords`.
-- **Indice su `rating`:** è previsto per l'ordinamento, ma oggi la ricerca non lo usa.
+- **Indice su `rating`:** M6 prevede indici singoli. È stato sostituito da un indice composto `rating, title, _id`, l'ordine della ricerca per voto.

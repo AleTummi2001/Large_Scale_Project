@@ -6,6 +6,9 @@ import it.unipi.deepshelf.model.mongodb.UserRating;
 import it.unipi.deepshelf.repository.mongodb.UserRatingRepository;
 import it.unipi.deepshelf.repository.mongodb.UserRepository;
 import org.bson.types.ObjectId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 /**
@@ -14,6 +17,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class UserRatingService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserRatingService.class);
 
     public static final int MIN_RATING = 1;
     public static final int MAX_RATING = 10;
@@ -52,6 +57,15 @@ public class UserRatingService {
         checkBookId(bookId);
         return userRatingRepository.removeRating(normalize(username), new ObjectId(bookId))
                 .orElseThrow(() -> new NotFoundException("Voto non trovato"));
+    }
+
+    /** Il libro è già stato letto da chi chiama. Se la scrittura fallisce, la copia si aggiorna alla prossima apertura. */
+    public void refreshBookCopy(String username, String bookId, String title, String coverImage) {
+        try {
+            userRatingRepository.refreshBookCopy(normalize(username), new ObjectId(bookId), title, coverImage);
+        } catch (DataAccessException exception) {
+            log.warn("Copia nel voto non aggiornata per il libro {}: {}", bookId, exception.getMessage());
+        }
     }
 
     private static void checkRating(int rating) {

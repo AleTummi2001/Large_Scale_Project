@@ -2,6 +2,8 @@ package it.unipi.deepshelf.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 
 import java.util.List;
 
@@ -15,6 +17,7 @@ import it.unipi.deepshelf.model.mongodb.Comment;
 import it.unipi.deepshelf.model.mongodb.User;
 import it.unipi.deepshelf.repository.mongodb.AuthorRepository;
 import it.unipi.deepshelf.repository.mongodb.BookRepository;
+import it.unipi.deepshelf.repository.mongodb.UserRatingRepository;
 import it.unipi.deepshelf.repository.mongodb.UserRepository;
 import org.bson.Document;
 import org.bson.types.ObjectId;
@@ -23,14 +26,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.mongodb.test.autoconfigure.DataMongoTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /** Richiede MongoDB su localhost:27017. Usa il database deepshelf_test, non quello dell'applicazione. */
 @DataMongoTest(properties = "spring.mongodb.uri=mongodb://localhost:27017/deepshelf_test")
 @Import({BookDetailsService.class, CommentService.class, AuthorService.class,
-        BookRepository.class, AuthorRepository.class, UserRepository.class})
+        BookRepository.class, AuthorRepository.class, UserRepository.class,
+        UserRatingService.class, UserRatingRepository.class})
 class CatalogReadServicesTest {
 
     @Autowired
@@ -41,6 +47,12 @@ class CatalogReadServicesTest {
 
     @MockitoBean
     private HistBookService histBookService;
+
+    @Autowired
+    private UserRatingService userRatingService;
+
+    @MockitoSpyBean
+    private UserRatingRepository userRatingRepository;
 
     @Autowired
     private CommentService commentService;
@@ -165,6 +177,56 @@ class CatalogReadServicesTest {
                     .isInstanceOf(NotFoundException.class).hasMessage("Libro non trovato");
         }
         assertThat(commentService.getComments(bookId, 0).comments()).isEmpty();
+    }
+
+    @Test
+    void openingABookUpdatesTheOldCopyInTheVoteOfThatUserOnly() {
+        user("anna");
+        user("bruno");
+        String bookId = book(BookAuthor.unknown(), 0).getBookId();
+        String otherId = new ObjectId().toHexString();
+        for (String username : List.of("anna", "bruno")) {
+            userRatingService.addRating(username, otherId, 4, "Altro", "altro.jpg");
+            userRatingService.addRating(username, bookId, 8, "Titolo vecchio", "vecchia.jpg");
+        }
+
+        bookDetailsService.getDetails(bookId);
+        assertThat(votes("anna").get(1)).containsEntry("title", "Titolo vecchio");
+
+        bookDetailsService.openDetails(bookId, "Anna");
+
+        assertThat(votes("anna").get(0)).containsEntry("title", "Altro").containsEntry("coverImage", "altro.jpg");
+        assertThat(votes("anna").get(1)).containsOnlyKeys("bookId", "rating", "title")
+                .containsEntry("title", "Hunger Dogs").containsEntry("rating", 8);
+        assertThat(votes("bruno").get(1)).containsEntry("title", "Titolo vecchio");
+    }
+
+    @Test
+    void theCopyIsWrittenOnlyWhenItIsDifferent() {
+        user("anna");
+        ObjectId bookId = new ObjectId();
+        assertThat(userRatingRepository.refreshBookCopy("anna", bookId, "Dune", null)).isFalse();
+        userRatingService.addRating("anna", bookId.toHexString(), 8, "Dune", null);
+
+        assertThat(userRatingRepository.refreshBookCopy("anna", bookId, "Dune", null)).isFalse();
+        assertThat(userRatingRepository.refreshBookCopy("anna", bookId, "Dune", "nuova.jpg")).isTrue();
+        assertThat(userRatingRepository.refreshBookCopy("anna", bookId, "Dune", "nuova.jpg")).isFalse();
+        assertThat(votes("anna").getFirst()).containsEntry("coverImage", "nuova.jpg");
+    }
+
+    @Test
+    void theBookOpensEvenIfTheCopyCannotBeUpdated() {
+        String bookId = book(BookAuthor.unknown(), 0).getBookId();
+        doThrow(new DataAccessResourceFailureException("giù"))
+                .when(userRatingRepository).refreshBookCopy(any(), any(), any(), any());
+
+        assertThat(bookDetailsService.openDetails(bookId, "anna").title()).isEqualTo("Hunger Dogs");
+        assertThat(bookDetailsService.openDetails(bookId, "nessuno").title()).isEqualTo("Hunger Dogs");
+    }
+
+    private List<Document> votes(String username) {
+        return mongoTemplate.getCollection("users").find(new Document("username", username)).first()
+                .getList("ratings", Document.class);
     }
 
     private void user(String username) {
