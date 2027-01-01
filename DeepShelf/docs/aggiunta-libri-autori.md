@@ -23,7 +23,7 @@ Non ci sono join né `$lookup`. Le letture sono tutte per `_id`. Un dato assente
 
 ## Scelte non precisate dal documento di progetto
 
-- **Neo4j non risponde:** il libro resta in MongoDB, che è la fonte, e la risposta è comunque 201. Il nodo mancante viene segnalato nella console e si crea rilanciando `BookNodesImportApplication`. Quando ci sarà `sync_log`, qui si registrerà l'evento con target `NEO4J_BOOK`. Si aspetta Neo4j al massimo 5 secondi (`application.properties`).
+- **Neo4j non risponde:** il libro resta in MongoDB, che è la fonte, e la risposta è comunque 201. Il nodo mancante viene segnalato nella console e si registra un evento in `sync_log`: target `NEO4J_BOOK`, operazione `CREATE_BOOK`, `entityId` = id del libro, payload con `bookId`, `title` e, se c'è, `cover` (dal 1 gennaio 2027). Il programma che esegue gli eventi non c'è ancora: fino ad allora il nodo si crea rilanciando `BookNodesImportApplication`. Si aspetta Neo4j al massimo 5 secondi (`application.properties`).
 - **Ruolo admin non ancora controllato:** manca il login. Per ora chiunque può chiamare i due indirizzi.
 - **Autore indicato con `authorId`**, non con il nome: su `authors` non si fanno ricerche per nome. L'id si trova nella risposta dell'aggiunta dell'autore o nella scheda di un suo libro.
 - **Autore non noto:** `"unknownAuthor": true` al posto di `authorId`. Corrisponde al radio button del form (G9). «unknown» non si può aggiungere come autore.
@@ -34,7 +34,7 @@ Non ci sono join né `$lookup`. Le letture sono tutte per `_id`. Un dato assente
 
 ## Che cosa manca rispetto al documento di progetto
 
-- **Partenza dal log (6.3).** «Ogni modifica parte dal log»: qui si scrive direttamente, perché `sync_log` non è ancora scritto.
+- **Partenza dal log (6.3).** «Ogni modifica parte dal log»: qui si scrive direttamente, e il log si usa solo se Neo4j non risponde.
 - **Controllo del ruolo admin**, che dipende dal login (Q2).
 
 ## Prove fatte

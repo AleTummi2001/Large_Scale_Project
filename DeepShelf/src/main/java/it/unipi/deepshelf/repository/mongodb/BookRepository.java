@@ -5,8 +5,12 @@ import java.util.Optional;
 
 import it.unipi.deepshelf.model.mongodb.Book;
 import it.unipi.deepshelf.model.mongodb.Comment;
+import org.springframework.data.mongodb.MongoExpression;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationExpression;
+import org.springframework.data.mongodb.core.aggregation.AggregationUpdate;
 import org.springframework.data.mongodb.core.aggregation.ArrayOperators;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -25,6 +29,38 @@ public class BookRepository {
         Query query = Query.query(Criteria.where("_id").is(bookId));
         query.fields().exclude("comments", "titleWords", "authorWords");
         return Optional.ofNullable(mongoTemplate.findOne(query, Book.class));
+    }
+
+    /** Solo titolo e copertina, da copiare nel voto dell'utente. */
+    public Optional<Book> findTitleAndCover(String bookId) {
+        Query query = Query.query(Criteria.where("_id").is(bookId));
+        query.fields().include("title", "coverImage");
+        return Optional.ofNullable(mongoTemplate.findOne(query, Book.class));
+    }
+
+    /**
+     * Media e numero dei voti in una sola scrittura atomica: nuova media = (media · n + sumDelta) / (n + countDelta).
+     * Nuovo voto: (voto, +1). Modifica: (nuovo - vecchio, 0). Cancellazione: (-vecchio, -1).
+     * media · n si arrotonda perché è una somma di voti interi. Restituisce il libro con i soli valori nuovi.
+     */
+    public Optional<Book> updateRating(String bookId, int sumDelta, int countDelta) {
+        AggregationExpression rating = AggregationExpression.from(MongoExpression.create("""
+                { $cond: [
+                    { $lte: [ { $add: [ '$numRating', ?1 ] }, 0 ] },
+                    0.0,
+                    { $divide: [
+                        { $add: [ { $round: [ { $multiply: [ '$rating', '$numRating' ] }, 0 ] }, ?0 ] },
+                        { $add: [ '$numRating', ?1 ] }
+                    ] }
+                ] }
+                """, sumDelta, countDelta));
+        AggregationExpression numRating = AggregationExpression.from(MongoExpression.create(
+                "{ $max: [ { $add: [ '$numRating', ?0 ] }, 0 ] }", countDelta));
+        Query query = Query.query(Criteria.where("_id").is(bookId));
+        query.fields().include("rating", "numRating");
+        return Optional.ofNullable(mongoTemplate.findAndModify(query,
+                AggregationUpdate.update().set("rating").toValue(rating).set("numRating").toValue(numRating),
+                FindAndModifyOptions.options().returnNew(true), Book.class));
     }
 
     /** Dopo l'inserimento il libro contiene l'id assegnato. */

@@ -1,7 +1,9 @@
 package it.unipi.deepshelf.service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -10,6 +12,7 @@ import it.unipi.deepshelf.dto.BookDetailsDTO;
 import it.unipi.deepshelf.dto.BookType;
 import it.unipi.deepshelf.model.mongodb.Book;
 import it.unipi.deepshelf.model.mongodb.BookAuthor;
+import it.unipi.deepshelf.model.mongodb.SyncTarget;
 import it.unipi.deepshelf.model.neo4j.BookNode;
 import it.unipi.deepshelf.repository.mongodb.AuthorRepository;
 import it.unipi.deepshelf.repository.mongodb.BookRepository;
@@ -30,13 +33,16 @@ public class BookAdminService {
     private final AuthorRepository authorRepository;
     private final GenreRepository genreRepository;
     private final BookNodeRepository bookNodeRepository;
+    private final SyncLogService syncLogService;
 
     public BookAdminService(BookRepository bookRepository, AuthorRepository authorRepository,
-                            GenreRepository genreRepository, BookNodeRepository bookNodeRepository) {
+                            GenreRepository genreRepository, BookNodeRepository bookNodeRepository,
+                            SyncLogService syncLogService) {
         this.bookRepository = bookRepository;
         this.authorRepository = authorRepository;
         this.genreRepository = genreRepository;
         this.bookNodeRepository = bookNodeRepository;
+        this.syncLogService = syncLogService;
     }
 
     public BookDetailsDTO addBook(BookCreateRequest request) {
@@ -110,13 +116,28 @@ public class BookAdminService {
         return genres;
     }
 
-    /** MongoDB è la fonte: se Neo4j non risponde il libro resta, e il nodo si crea dopo. */
+    /** MongoDB è la fonte: se Neo4j non risponde il libro resta, e l'evento nel log dice quale nodo creare. */
     private void addNode(Book book) {
+        BookNode node = new BookNode(book.getBookId(), book.getTitle(), book.getCoverImage());
         try {
-            bookNodeRepository.save(new BookNode(book.getBookId(), book.getTitle(), book.getCoverImage()));
+            bookNodeRepository.save(node);
         } catch (DataAccessException | Neo4jException exception) {
-            // Qui andrà registrato l'evento in sync_log, target NEO4J_BOOK
-            log.warn("Nodo Book non creato per il libro {}: {}", book.getBookId(), exception.getMessage());
+            log.warn("Nodo Book non creato per il libro {}: {}", node.bookId(), exception.getMessage());
+            enqueueNode(node);
+        }
+    }
+
+    private void enqueueNode(BookNode node) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("bookId", node.bookId());
+        payload.put("title", node.title());
+        if (node.cover() != null) {
+            payload.put("cover", node.cover());
+        }
+        try {
+            syncLogService.enqueue(SyncTarget.NEO4J_BOOK, node.bookId(), "CREATE_BOOK", payload);
+        } catch (DataAccessException exception) {
+            log.error("Evento NEO4J_BOOK non registrato per il libro {}: {}", node.bookId(), exception.getMessage());
         }
     }
 }

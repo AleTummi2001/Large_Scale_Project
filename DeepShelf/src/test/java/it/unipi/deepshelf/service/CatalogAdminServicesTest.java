@@ -20,11 +20,15 @@ import it.unipi.deepshelf.dto.BookType;
 import it.unipi.deepshelf.model.mongodb.Author;
 import it.unipi.deepshelf.model.mongodb.Book;
 import it.unipi.deepshelf.model.mongodb.Genre;
+import it.unipi.deepshelf.model.mongodb.SyncLog;
+import it.unipi.deepshelf.model.mongodb.SyncStatus;
+import it.unipi.deepshelf.model.mongodb.SyncTarget;
 import it.unipi.deepshelf.model.neo4j.BookNode;
 import it.unipi.deepshelf.repository.mongodb.AuthorRepository;
 import it.unipi.deepshelf.repository.mongodb.BookRepository;
 import it.unipi.deepshelf.repository.mongodb.BookSearchRepository;
 import it.unipi.deepshelf.repository.mongodb.GenreRepository;
+import it.unipi.deepshelf.repository.mongodb.SyncLogAtomicRepository;
 import it.unipi.deepshelf.repository.neo4j.BookNodeRepository;
 import org.bson.Document;
 import org.bson.types.ObjectId;
@@ -41,7 +45,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 /** Richiede MongoDB su localhost:27017. Usa il database deepshelf_test, non quello dell'applicazione. */
 @DataMongoTest(properties = "spring.mongodb.uri=mongodb://localhost:27017/deepshelf_test")
 @Import({BookAdminService.class, AuthorAdminService.class, BookSearchService.class, BookRepository.class,
-        AuthorRepository.class, GenreRepository.class, BookSearchRepository.class})
+        AuthorRepository.class, GenreRepository.class, BookSearchRepository.class, SyncLogService.class,
+        SyncLogAtomicRepository.class})
 class CatalogAdminServicesTest {
 
     @Autowired
@@ -64,6 +69,7 @@ class CatalogAdminServicesTest {
         mongoTemplate.remove(new Query(), Book.class);
         mongoTemplate.remove(new Query(), Author.class);
         mongoTemplate.remove(new Query(), Genre.class);
+        mongoTemplate.remove(new Query(), SyncLog.class);
         mongoTemplate.insert(List.of(new Genre("Fiction"), new Genre("Books"), new Genre("Comics")), Genre.class);
     }
 
@@ -102,6 +108,7 @@ class CatalogAdminServicesTest {
                 null, null, null, null, null, null)).books())
                 .extracting(BookPreviewDTO::bookId).containsExactly(book.bookId());
         verify(bookNodeRepository).save(new BookNode(book.bookId(), "L'amica geniale", null));
+        assertThat(mongoTemplate.count(new Query(), SyncLog.class)).isZero();
     }
 
     @Test
@@ -133,12 +140,17 @@ class CatalogAdminServicesTest {
     }
 
     @Test
-    void keepsTheBookWhenNeo4jIsDown() {
+    void keepsTheBookAndRecordsTheEventWhenNeo4jIsDown() {
         doThrow(new ServiceUnavailableException("spento")).when(bookNodeRepository).save(any());
 
         BookDetailsDTO book = bookAdminService.addBook(book("A", BookType.BOOKS, null, true, null, null));
 
         assertThat(mongoTemplate.findById(book.bookId(), Book.class)).isNotNull();
+        SyncLog event = mongoTemplate.findOne(new Query(), SyncLog.class);
+        assertThat(event.getTarget()).isEqualTo(SyncTarget.NEO4J_BOOK);
+        assertThat(event.getEntityId()).isEqualTo(book.bookId());
+        assertThat(event.getStatus()).isEqualTo(SyncStatus.PENDING);
+        assertThat(event.getPayload()).containsOnlyKeys("bookId", "title").containsEntry("title", "A");
     }
 
     private void assertInvalid(BookCreateRequest request) {
