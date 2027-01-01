@@ -14,6 +14,7 @@ import org.springframework.data.mongodb.core.aggregation.AggregationUpdate;
 import org.springframework.data.mongodb.core.aggregation.ArrayOperators;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -66,6 +67,12 @@ public class BookRepository {
     /** Dopo l'inserimento il libro contiene l'id assegnato. */
     public Book insert(Book book) {
         return mongoTemplate.insert(book);
+    }
+
+    /** Aggiunge il commento in fondo all'array con una sola scrittura atomica. false se il libro non esiste. */
+    public boolean addComment(String bookId, Comment comment) {
+        return mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(bookId)),
+                new Update().push("comments", comment), Book.class).getMatchedCount() == 1;
     }
 
     /** I commenti nuovi si aggiungono in fondo all'array: girandolo, i più recenti vengono per primi. */

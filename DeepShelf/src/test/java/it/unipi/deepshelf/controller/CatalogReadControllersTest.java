@@ -2,6 +2,7 @@ package it.unipi.deepshelf.controller;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +22,7 @@ import it.unipi.deepshelf.service.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -70,6 +72,36 @@ class CatalogReadControllersTest {
         mockMvc.perform(get("/api/v1/books/1/comments?offset=-1"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("L'offset non può essere negativo"));
+    }
+
+    @Test
+    void addsAComment() throws Exception {
+        when(commentService.addComment("1", "anna", "Bellissimo!")).thenReturn(new Comment("anna", "Bellissimo!"));
+
+        mockMvc.perform(post("/api/v1/books/1/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"anna\", \"text\": \"Bellissimo!\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.commentId").isNotEmpty())
+                .andExpect(jsonPath("$.username").value("anna"))
+                .andExpect(jsonPath("$.text").value("Bellissimo!"));
+    }
+
+    @Test
+    void rejectsACommentWithoutTextOrTooLong() throws Exception {
+        when(commentService.addComment("1", "anna", "a".repeat(1000))).thenReturn(new Comment("anna", "a"));
+
+        mockMvc.perform(post("/api/v1/books/1/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\": \" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail")
+                        .value("Il testo del commento è obbligatorio; Lo username è obbligatorio"));
+        mockMvc.perform(post("/api/v1/books/1/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"anna\", \"text\": \"" + "a".repeat(1001) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Il commento può avere al massimo 1000 caratteri"));
+        mockMvc.perform(post("/api/v1/books/1/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"anna\", \"text\": \"" + "a".repeat(1000) + "\"}"))
+                .andExpect(status().isCreated());
     }
 
     @Test

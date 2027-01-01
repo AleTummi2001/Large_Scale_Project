@@ -16,7 +16,7 @@ Ognuna delle tre query legge 1 voce dell'indice `_id` e 1 documento (vedi «Effi
 
 ## Efficienza
 
-- **[PC]**: misure di Alessandro sul suo computer, MongoDB 9.0.4. Per ora riguardano lo spazio; i tempi sul PC sono rimandati.
+- **[PC]**: misure di Alessandro sul suo computer, MongoDB 9.0.4. I tempi sono del 1 gennaio 2027.
 - **[Prova]**: misure su una copia dello stesso dataset (98.800 libri, 18.307 autori) in un ambiente separato, MongoDB 9.0.4.
 
 Le voci lette e i documenti aperti non dipendono dalla velocità del computer. I tempi sì: vanno confrontati solo all'interno della stessa origine. 1 KB vale qui 1.024 byte.
@@ -44,7 +44,17 @@ L'accesso per `_id` scende lungo l'indice e arriva a un solo documento. Con la f
 | 1.000 | 0,6 ms, 4,3 KB | 2,1 ms, 262 KB | 1,0 ms, 5,4 KB | 2,1 ms, 258 KB |
 | 10.000 | 1,3 ms, 4,3 KB | 16 ms, 2.591 KB | 2,4 ms, 5,4 KB | 16 ms, 2.587 KB |
 
-Con pochi commenti i tempi sono quasi uguali, e girare l'array costa anzi qualche decimo di millisecondo in più. Il vantaggio cresce con i commenti, perché la risposta resta sempre della stessa dimensione.
+Le stesse letture sul PC [PC]:
+
+| Commenti nel libro | Scheda senza commenti (scelta) | Scheda con tutti i commenti | 20 commenti (scelta) | Ultima pagina | Tutti i commenti |
+|---|---|---|---|---|---|
+| 45 | 1,0 ms, 4,3 KB | 1,0 ms, 15,8 KB | 0,9 ms, 5,4 KB | 1,0 ms, 1,3 KB | 1,0 ms, 11,5 KB |
+| 1.000 | 0,9 ms, 4,3 KB | 2,9 ms, 261,1 KB | 1,1 ms, 5,4 KB | 1,0 ms, 1,3 KB | 2,6 ms, 256,8 KB |
+| 10.000 | 3,0 ms, 4,3 KB | 25,6 ms, 2.581,4 KB | 7,5 ms, 5,4 KB | 4,9 ms, 1,3 KB | 23,2 ms, 2.577,1 KB |
+
+Ogni lettura ha usato 1 voce di `_id` e 1 documento. L'autore (Q21) ha richiesto 0,9 ms, con una risposta di 1,8 KB. I tempi [PC] sono mediane di 21 gruppi da 10 letture, dalla shell di Compass: differenze di 0,1 ms non sono significative.
+
+Con pochi commenti i tempi sono quasi uguali. Il vantaggio cresce con i commenti, perché la risposta resta sempre della stessa dimensione: con 10.000 commenti, leggerne 20 sul PC è circa 3 volte più veloce che leggerli tutti, e la risposta è circa 480 volte più piccola.
 
 **Autore letto per `_id`.** Lo stesso autore, cercato per nome, costringerebbe a scorrere tutta la collezione, perché `name` non ha un indice [Prova]:
 
@@ -53,11 +63,11 @@ Con pochi commenti i tempi sono quasi uguali, e girare l'array costa anzi qualch
 | Per `_id` (scelta) | 1 | 0,5 ms |
 | Per nome, scartata | 18.307 | 4,4 ms |
 
-**Limite.** Anche per mostrare 20 commenti MongoDB apre l'intero documento del libro: con 10.000 commenti la lettura sale a 2,4 ms. Un documento non può superare 16 MB.
+**Limite.** Anche per mostrare 20 commenti MongoDB apre l'intero documento del libro: con 10.000 commenti la lettura sale a 2,4 ms [Prova] e 7,5 ms [PC]. Un documento non può superare 16 MB.
 
 ### Come rifare la misura dei tempi
 
-Nella shell di Compass o in `mongosh`. Lo script legge soltanto, non modifica nulla.
+Nella shell di Compass o in `mongosh`. Questo script legge soltanto, non modifica nulla.
 
 ```js
 use deepshelf
@@ -93,6 +103,8 @@ Poi, con l'id di un libro:
 ```js
 misuraTutto("BOOKID")
 ```
+
+Per la tabella con 45, 1.000 e 10.000 commenti si incolla nella shell `misura-q22.js`, in questa cartella. Lavora su una copia del libro in un database a parte, `deepshelf_misura_q22`, che cancella alla fine.
 
 Le tre query sono scritte come aggregazioni per misurarle allo stesso modo. Nell'applicazione Q20 e Q21 usano `find`, con lo stesso filtro su `_id`.
 
