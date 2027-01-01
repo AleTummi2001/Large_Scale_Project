@@ -14,14 +14,20 @@ public final class InputText {
     }
 
     public static List<String> clean(List<String> values) {
-        if (values == null) {
-            return null;
-        }
-        List<String> cleaned = values.stream()
+        List<String> cleaned = strip(values);
+        return cleaned == null || cleaned.isEmpty() ? null : cleaned;
+    }
+
+    /** Come clean, ma un valore vuoto resta vuoto: nelle modifiche è diverso da un campo non indicato. */
+    public static String strip(String text) {
+        return text == null ? null : text.strip();
+    }
+
+    public static List<String> strip(List<String> values) {
+        return values == null ? null : values.stream()
                 .map(InputText::clean)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        return cleaned.isEmpty() ? null : cleaned;
     }
 }

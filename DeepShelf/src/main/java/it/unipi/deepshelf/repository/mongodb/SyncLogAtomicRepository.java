@@ -85,6 +85,37 @@ public class SyncLogAtomicRepository {
     }
 
     /**
+     * Accorpa due modifiche di seguito: A -> B e poi B -> C diventano A -> C sullo stesso PENDING.
+     */
+    public SyncLog enqueueChange(SyncTarget target, String entityId, String operation,
+                                 Map<String, Object> before, Map<String, Object> after) {
+        Instant now = Instant.now();
+        Query query = new Query(Criteria.where("target").is(target)
+                .and("entityId").is(entityId)
+                .and("operation").is(operation)
+                .and("status").is(SyncStatus.PENDING));
+
+        Update update = new Update()
+                .set("payload.after", after)
+                .set("updatedAt", now)
+                .setOnInsert("payload.before", before)
+                .setOnInsert("target", target)
+                .setOnInsert("entityId", entityId)
+                .setOnInsert("operation", operation)
+                .setOnInsert("status", SyncStatus.PENDING)
+                .setOnInsert("attempts", 0)
+                .setOnInsert("maxAttempts", 5)
+                .setOnInsert("createdAt", now);
+
+        return mongoTemplate.findAndModify(
+                query,
+                update,
+                FindAndModifyOptions.options().upsert(true).returnNew(true),
+                SyncLog.class
+        );
+    }
+
+    /**
      * Claim atomico di un task PENDING (o di un PROCESSING con lock scaduto).
      */
     public Optional<SyncLog> claimNext(String workerId, Duration lockDuration) {

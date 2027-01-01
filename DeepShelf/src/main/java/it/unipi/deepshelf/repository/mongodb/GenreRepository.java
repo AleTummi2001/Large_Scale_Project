@@ -22,4 +22,9 @@ public class GenreRepository {
         Query query = Query.query(Criteria.where("_id").in(names));
         return mongoTemplate.find(query, Genre.class).stream().map(Genre::getName).toList();
     }
+
+    /** Se il nome esiste già l'inserimento fallisce, perché _id è unico: non serve cercarlo prima. */
+    public Genre insert(Genre genre) {
+        return mongoTemplate.insert(genre);
+    }
 }

@@ -1,10 +1,14 @@
 package it.unipi.deepshelf.repository.mongodb;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import it.unipi.deepshelf.model.mongodb.Book;
+import it.unipi.deepshelf.model.mongodb.BookAuthor;
 import it.unipi.deepshelf.model.mongodb.Comment;
+import it.unipi.deepshelf.util.SearchWords;
 import org.springframework.data.mongodb.MongoExpression;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -67,6 +71,23 @@ public class BookRepository {
     /** Dopo l'inserimento il libro contiene l'id assegnato. */
     public Book insert(Book book) {
         return mongoTemplate.insert(book);
+    }
+
+    /** Scrive solo i campi cambiati: voti, commenti e contatore del libro non si toccano. Restituisce il libro nuovo. */
+    public Optional<Book> update(String bookId, Map<String, Object> newValues, Set<String> removedFields) {
+        Update update = new Update();
+        newValues.forEach(update::set);
+        removedFields.forEach(update::unset);
+        if (newValues.get("title") instanceof String title) {
+            update.set("titleWords", SearchWords.of(title));
+        }
+        if (newValues.get("author") instanceof BookAuthor author) {
+            update.set("authorWords", SearchWords.of(author.getFullName()));
+        }
+        Query query = Query.query(Criteria.where("_id").is(bookId));
+        query.fields().exclude("comments", "titleWords", "authorWords");
+        return Optional.ofNullable(mongoTemplate.findAndModify(
+                query, update, FindAndModifyOptions.options().returnNew(true), Book.class));
     }
 
     /** Aggiunge il commento in fondo all'array con una sola scrittura atomica. false se il libro non esiste. */

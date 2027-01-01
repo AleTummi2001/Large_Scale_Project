@@ -28,6 +28,12 @@ public class SyncLogService {
         return atomicRepository.enqueueDelta(target, entityId, operation, deltaField, delta);
     }
 
+    /** L'evento descrive un passaggio da before ad after: se è ancora in attesa, before resta quello iniziale. */
+    public SyncLog enqueueChange(SyncTarget target, String entityId, String operation,
+                                 Map<String, Object> before, Map<String, Object> after) {
+        return atomicRepository.enqueueChange(target, entityId, operation, before, after);
+    }
+
     public Optional<SyncLog> claimNext(String workerId) {
         return atomicRepository.claimNext(workerId, DEFAULT_LOCK_DURATION);
     }
